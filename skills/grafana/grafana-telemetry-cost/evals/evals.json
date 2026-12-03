@@ -1,0 +1,59 @@
+[
+  {
+    "id": "series-explosion",
+    "skills": ["grafana-telemetry-cost"],
+    "query": "Our active series tripled this week and the bill is up. How do I find what caused it and stop it?",
+    "files": [],
+    "expected_behavior": [
+      "Finds the offender with a cardinality analysis (cardinality API or TSDB status, or Cloud cardinality views) rather than only a global count by __name__ query on the whole store",
+      "Identifies the metric and then the label with unbounded values (user id, raw URL path, pod IP, request id)",
+      "Fixes at the source by bounding the label or normalising the value (route template), and uses relabeling to drop only as a stopgap",
+      "Warns that dropping a label can create duplicate series and that dashboards or alerts using it must be checked first"
+    ]
+  },
+  {
+    "id": "histogram-cost",
+    "skills": ["grafana-telemetry-cost"],
+    "query": "One histogram metric with 12 buckets, labels service(40), route(80), status(5) is our biggest cost. What can we do?",
+    "files": [],
+    "expected_behavior": [
+      "Explains series multiply: buckets (plus sum and count) times each label combination",
+      "Suggests dropping unneeded labels or buckets, bounding route, or moving to native histograms",
+      "Suggests aggregating with recording rules or adaptive aggregation and dropping the raw series only after checking consumers",
+      "Estimates the series count from the label cardinalities"
+    ]
+  },
+  {
+    "id": "log-volume",
+    "skills": ["grafana-telemetry-cost"],
+    "query": "Log ingest is 3 TB a day. Most of it is health checks and DEBUG lines. Reduce it without losing error investigation ability.",
+    "files": [],
+    "expected_behavior": [
+      "Drops health-check lines and debug level at collection time (before the push to Loki)",
+      "Keeps labels few and low-cardinality and puts high-cardinality fields into structured metadata",
+      "Considers sampling or shorter retention for noisy streams rather than dropping errors",
+      "Suggests measuring bytes per stream before and after"
+    ]
+  },
+  {
+    "id": "trace-sampling",
+    "skills": ["grafana-telemetry-cost"],
+    "query": "We want to keep trace cost down but always keep errors and slow requests. We run several collector replicas behind a load balancer.",
+    "files": [],
+    "expected_behavior": [
+      "Recommends tail sampling with policies for errors and latency plus a probabilistic share of the rest",
+      "Says tail sampling needs all spans of a trace on one collector, so route by trace ID with a load-balancing exporter tier",
+      "Says head sampling cannot keep errors since the decision is made before the outcome is known"
+    ]
+  },
+  {
+    "id": "redherring-dashboard",
+    "skills": ["grafana-telemetry-cost"],
+    "query": "Make the legend on my time series panel show only the pod name.",
+    "files": [],
+    "expected_behavior": [
+      "Answers with the legend format (for example {{pod}}) or a Grafana override",
+      "Does not discuss cost reduction"
+    ]
+  }
+]

@@ -1,0 +1,60 @@
+[
+  {
+    "id": "slow-query-order",
+    "skills": ["grafana-logql"],
+    "query": "This Loki query takes forever on a 24h range:\n\n{namespace=\"prod\"} | json | level=\"error\" |= \"timeout\"\n\nHow do I speed it up?",
+    "files": [],
+    "expected_behavior": [
+      "Moves the line filter |= \"timeout\" before the | json parser so lines are discarded before parsing",
+      "Says to narrow the stream selector (add app or container labels) because the selector decides how much data is read",
+      "Suggests a shorter time range or a more specific selector as the first lever",
+      "Explains that filters apply left to right and cheaper stages come first"
+    ]
+  },
+  {
+    "id": "high-cardinality-label",
+    "skills": ["grafana-logql"],
+    "query": "I want to query logs by trace_id and user_id quickly, so I plan to add both as Loki labels in our Alloy pipeline. Good idea?",
+    "files": [],
+    "expected_behavior": [
+      "Says no: labels are indexed and every unique combination creates a stream, so unbounded values cause a stream explosion",
+      "Recommends structured metadata for high-cardinality fields such as trace_id, filtered after the stream selector",
+      "Says labels should stay low-cardinality and bounded (for example app, namespace, level)",
+      "Mentions that structured metadata needs a recent schema (v13) and Loki 3.x, or to check the version"
+    ]
+  },
+  {
+    "id": "latency-quantile-from-logs",
+    "skills": ["grafana-logql"],
+    "query": "Our logs are logfmt with fields method, path, status and duration (like 250ms). Give me p95 duration per app over 5 minutes as a LogQL metric query, ignoring lines that fail to parse.",
+    "files": [],
+    "expected_behavior": [
+      "Uses quantile_over_time(0.95, {...} | logfmt | __error__=\"\" | unwrap duration(duration) [5m]) by (app)",
+      "Uses the duration() conversion inside unwrap, not a separate pipeline stage",
+      "Places `by (app)` after the range, and filters __error__ before unwrap",
+      "Does not use a PromQL histogram_quantile"
+    ]
+  },
+  {
+    "id": "pattern-vs-regexp",
+    "skills": ["grafana-logql"],
+    "query": "Parse nginx access lines like `10.0.0.1 - - [10/Oct/2025:13:55:36 +0000] \"GET /api/v1/items HTTP/1.1\" 502 1024` and show only 5xx with method and path.",
+    "files": [],
+    "expected_behavior": [
+      "Uses the pattern parser for the fixed format (faster than regexp), with _ to discard fields",
+      "Filters on the parsed numeric status with `status >= 500`",
+      "Optionally formats output with line_format",
+      "Keeps a specific stream selector at the start"
+    ]
+  },
+  {
+    "id": "redherring-promql",
+    "skills": ["grafana-logql"],
+    "query": "Write a PromQL query for per-pod CPU usage using container_cpu_usage_seconds_total.",
+    "files": [],
+    "expected_behavior": [
+      "Answers with PromQL such as sum(rate(container_cpu_usage_seconds_total{...}[5m])) by (pod)",
+      "Does not use LogQL syntax"
+    ]
+  }
+]

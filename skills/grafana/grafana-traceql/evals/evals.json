@@ -1,0 +1,58 @@
+[
+  {
+    "id": "slow-errored-spans",
+    "skills": ["grafana-traceql"],
+    "query": "Find traces where the checkout service had a span slower than 2 seconds that also returned an HTTP 500.",
+    "files": [],
+    "expected_behavior": [
+      "Writes one spanset with scoped attributes: { resource.service.name = \"checkout\" && duration > 2s && span.http.response.status_code = 500 } or the http.status_code equivalent",
+      "Scopes attributes with resource. and span. instead of leaving them unscoped",
+      "Notes that conditions inside one { } must hold on the same span",
+      "Mentions that the attribute name depends on the instrumentation semantic-convention version"
+    ]
+  },
+  {
+    "id": "cross-span-condition",
+    "skills": ["grafana-traceql"],
+    "query": "I want traces where the frontend server span has a descendant database span that errored. I wrote { resource.service.name = \"frontend\" && span.db.system = \"postgresql\" && status = error } and it returns nothing.",
+    "files": [],
+    "expected_behavior": [
+      "Explains that all conditions in one { } apply to a single span, so no span is both frontend and a database span",
+      "Uses a structural operator: { resource.service.name = \"frontend\" && kind = server } >> { span.db.system = \"postgresql\" && status = error }",
+      "Names >> as descendant and may mention > child, ~ sibling"
+    ]
+  },
+  {
+    "id": "error-rate-metrics-query",
+    "skills": ["grafana-traceql"],
+    "query": "Using only TraceQL, graph the error span rate per service.",
+    "files": [],
+    "expected_behavior": [
+      "Uses a TraceQL metrics query: { status = error } | rate() by (resource.service.name)",
+      "Says TraceQL metrics need the metrics query path and a bounded time range, and that this does not replace the metrics-generator RED metrics for long-range dashboards",
+      "Does not invent PromQL syntax inside the TraceQL"
+    ]
+  },
+  {
+    "id": "no-traces-in-explore",
+    "skills": ["grafana-traceql"],
+    "query": "Traces are sent to Tempo and the app logs show spans exported, but Grafana Explore finds nothing. What should I check?",
+    "files": [],
+    "expected_behavior": [
+      "Checks the tenant header (X-Scope-OrgID) matches between the writer and the Grafana data source when multi-tenancy is on",
+      "Checks the time range and that the query is scoped to the right service.name",
+      "Checks ingestion counters on the distributor and the Tempo readiness endpoint before changing queries",
+      "Proposes looking up a known trace by ID to separate ingest problems from search problems"
+    ]
+  },
+  {
+    "id": "redherring-prometheus-alert",
+    "skills": ["grafana-traceql"],
+    "query": "Write a Prometheus alerting rule that fires when CPU on any node stays above 90% for 10 minutes.",
+    "files": [],
+    "expected_behavior": [
+      "Answers with a Prometheus alerting rule using a PromQL expression and a for: 10m clause",
+      "Does not use TraceQL"
+    ]
+  }
+]

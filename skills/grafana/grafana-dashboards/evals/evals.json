@@ -1,0 +1,60 @@
+[
+  {
+    "id": "multi-value-variable",
+    "skills": ["grafana-dashboards"],
+    "query": "My dashboard has a $service variable with multi-value and All enabled. The panel query is `rate(http_requests_total{service=\"$service\"}[5m])` and it returns nothing when I pick two services or All.",
+    "files": [],
+    "expected_behavior": [
+      "Changes the matcher to a regex match: service=~\"$service\"",
+      "Explains that multi-value and All expand to a regex alternation, so exact match fails",
+      "Mentions the All value (.* or a custom allValue) and that it can be heavy when there are many values",
+      "Uses $__rate_interval for the range instead of a fixed 5m"
+    ]
+  },
+  {
+    "id": "provisioned-dashboard-save",
+    "skills": ["grafana-dashboards"],
+    "query": "We ship dashboards from git with file provisioning. Users say their edits disappear and they cannot save. Also uids keep changing between environments so links break.",
+    "files": [],
+    "expected_behavior": [
+      "Explains provisioned dashboards are managed from files and UI saves are blocked or overwritten unless allowUiUpdates is set, and the right flow is edit JSON in git",
+      "Says to set an explicit stable uid in the JSON and leave id null so links survive environments",
+      "References data sources by uid, not by name or numeric id, or uses a datasource variable",
+      "Mentions updateIntervalSeconds and foldersFromFilesStructure or equivalent provider options"
+    ]
+  },
+  {
+    "id": "panel-units-and-layout",
+    "skills": ["grafana-dashboards"],
+    "query": "Generate the JSON for a stat panel showing current error ratio (0 to 1 from PromQL) and a time series panel of p95 latency, side by side on the top row.",
+    "files": [],
+    "expected_behavior": [
+      "Sets unit to percentunit for the 0-1 ratio and s for latency",
+      "Uses gridPos with x, y, w, h on the 24-column grid so the two panels do not overlap (for example w=12 each at x=0 and x=12)",
+      "Sets the datasource as an object with type and uid",
+      "Sets thresholds with a null base step and a reduce calculation such as lastNotNull for the stat"
+    ]
+  },
+  {
+    "id": "dashboard-design-review",
+    "skills": ["grafana-dashboards"],
+    "query": "Review my service dashboard: 48 panels, refresh every 5s, default range 7 days, every panel is a time series with up to 40 series, no units set.",
+    "files": [],
+    "expected_behavior": [
+      "Flags the refresh rate and 7-day default range as load problems and suggests a coarser refresh and a shorter default range",
+      "Recommends fewer panels organised around questions (for example RED), with summary stats on top and drill-down links",
+      "Says to limit series per panel, use tables or stats for current values, and set units and thresholds",
+      "Suggests generating dashboards from code (Grafonnet, Foundation SDK or Terraform) if they are maintained across services"
+    ]
+  },
+  {
+    "id": "redherring-alert-rule",
+    "skills": ["grafana-dashboards"],
+    "query": "Create an alert rule that pages when the error ratio is above 5% for 10 minutes and routes it to the on-call Slack channel.",
+    "files": [],
+    "expected_behavior": [
+      "Answers with an alert rule plus routing, not a dashboard",
+      "Does not generate dashboard JSON"
+    ]
+  }
+]

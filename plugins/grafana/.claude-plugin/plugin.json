@@ -1,0 +1,6 @@
+{
+  "name": "grafana",
+  "description": "Grafana stack knowledge: PromQL, LogQL and TraceQL queries, Alloy pipelines, dashboards as code, alerting, data source provisioning and telemetry cost control.",
+  "version": "0.1.0",
+  "license": "Apache-2.0"
+}

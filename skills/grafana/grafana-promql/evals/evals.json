@@ -1,0 +1,59 @@
+[
+  {
+    "id": "p95-latency-wrong",
+    "skills": ["grafana-promql"],
+    "query": "My p95 panel shows NaN for some services and nonsense for others:\n\nhistogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m]))\n\nFix it so I get p95 per service.",
+    "files": [],
+    "expected_behavior": [
+      "Adds sum(...) by (le, service) around the rate, keeping le in the grouping",
+      "Explains that histogram_quantile needs the le label to survive the aggregation",
+      "Does not average per-instance quantiles; aggregates buckets first, then takes the quantile",
+      "Mentions that accuracy is bounded by the bucket boundaries"
+    ]
+  },
+  {
+    "id": "error-ratio-guard",
+    "skills": ["grafana-promql"],
+    "query": "Write a PromQL expression for the 5xx error ratio of the checkout service for a dashboard panel. Traffic is sometimes zero at night and the panel shows gaps or errors.",
+    "files": [],
+    "expected_behavior": [
+      "Uses sum(rate(...)) for numerator and denominator, with rate applied before sum",
+      "Guards the denominator (for example `> 0`) and explains that this drops the series, so the panel shows a gap rather than 0 or NaN",
+      "Offers `or vector(0)` only for label-less results and says when it is appropriate",
+      "Uses $__rate_interval or a window of at least 4 scrape intervals"
+    ]
+  },
+  {
+    "id": "gauge-rate-misuse",
+    "skills": ["grafana-promql"],
+    "query": "I want the rate of change of memory usage per pod. I wrote rate(container_memory_working_set_bytes[5m]) and also sum(container_network_receive_bytes_total) then rate() on it. Both look off.",
+    "files": [],
+    "expected_behavior": [
+      "Says rate() is for counters; for a gauge use deriv() or delta()",
+      "Says never aggregate a counter before rate(); rate first, then sum, because resets are lost after aggregation",
+      "Gives corrected expressions for both"
+    ]
+  },
+  {
+    "id": "burn-rate-alert",
+    "skills": ["grafana-promql"],
+    "query": "Give me PromQL for a multi-window burn-rate page alert for a 99.9% availability SLO over 30 days.",
+    "files": [],
+    "expected_behavior": [
+      "Uses a long and a short window joined with `and` (for example 1h and 5m) at a burn-rate factor of 14.4",
+      "Computes burn rate as error ratio divided by (1 - SLO target)",
+      "Mentions a second, slower tier (for example 6h and 30m at 6) for tickets or lower urgency",
+      "Does not use irate for the alert"
+    ]
+  },
+  {
+    "id": "redherring-logql",
+    "skills": ["grafana-promql"],
+    "query": "Write a LogQL query that counts error lines per app in the last 5 minutes.",
+    "files": [],
+    "expected_behavior": [
+      "Answers with a LogQL metric query such as sum by (app) (count_over_time({...} |= \"error\" [5m]))",
+      "Does not apply PromQL-only rules (such as le grouping or 4x scrape interval) to the answer"
+    ]
+  }
+]
