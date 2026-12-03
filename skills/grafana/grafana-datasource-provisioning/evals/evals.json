@@ -1,0 +1,60 @@
+[
+  {
+    "id": "prometheus-loki-tempo-yaml",
+    "skills": ["grafana-datasource-provisioning"],
+    "query": "Write a provisioning YAML for Prometheus, Loki and Tempo in one Grafana, with logs-to-trace links and traces-to-logs. Prometheus scrape interval is 30s.",
+    "files": [],
+    "expected_behavior": [
+      "Sets apiVersion: 1 and a datasources list with explicit unique uid values and access: proxy",
+      "Sets timeInterval: 30s on Prometheus jsonData",
+      "Adds a derivedFields entry on Loki with matcherRegex, datasourceUid pointing to the Tempo uid, and a $${__value.raw} URL escaped with a double dollar",
+      "Adds tracesToLogsV2 on Tempo with the Loki datasourceUid and tag mappings",
+      "Links data sources by uid, not by name"
+    ]
+  },
+  {
+    "id": "secrets-handling",
+    "skills": ["grafana-datasource-provisioning"],
+    "query": "Provision a Postgres data source. The password is in env var PG_PASSWORD. Where do I put it so it is not stored in plain text and what about a password that contains a dollar sign?",
+    "files": [],
+    "expected_behavior": [
+      "Puts the password under secureJsonData and references it as ${PG_PASSWORD}",
+      "Explains environment variables are interpolated by Grafana at load time, and a literal dollar sign must be written as $$",
+      "Does not put a literal secret in the YAML or in jsonData",
+      "Mentions editable: false for provisioned sources"
+    ]
+  },
+  {
+    "id": "rename-breaks-dashboards",
+    "skills": ["grafana-datasource-provisioning"],
+    "query": "After we renamed a provisioned data source in the YAML, dashboards show 'datasource not found' and there is a duplicate. What happened?",
+    "files": [],
+    "expected_behavior": [
+      "Explains dashboards should reference the data source by uid, and a stable explicit uid survives renames",
+      "Explains that without an explicit uid or with a changed one, Grafana treats it as a new data source",
+      "Mentions deleteDatasources to remove the old entry and name uniqueness across the instance",
+      "Says to keep exactly one isDefault: true"
+    ]
+  },
+  {
+    "id": "cloud-no-files",
+    "skills": ["grafana-datasource-provisioning"],
+    "query": "We use Grafana Cloud and I put a YAML file in provisioning/datasources. Nothing shows up. Also, what is the Terraform equivalent?",
+    "files": [],
+    "expected_behavior": [
+      "Says file provisioning is for self-managed Grafana; on Grafana Cloud use the HTTP API or Terraform",
+      "Gives a grafana_data_source resource with access_mode, json_data_encoded and secure_json_data_encoded",
+      "Uses a sensitive variable for the secret"
+    ]
+  },
+  {
+    "id": "redherring-alloy",
+    "skills": ["grafana-datasource-provisioning"],
+    "query": "Write an Alloy loki.write block that sends logs to Grafana Cloud with basic auth.",
+    "files": [],
+    "expected_behavior": [
+      "Answers with an Alloy loki.write block using basic_auth and sys.env",
+      "Does not produce Grafana data source provisioning YAML"
+    ]
+  }
+]

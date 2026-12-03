@@ -1,0 +1,59 @@
+[
+  {
+    "id": "routing-two-receivers",
+    "skills": ["grafana-alerting"],
+    "query": "Alerts labelled team=platform should go to Slack, and severity=critical from any team must also page via PagerDuty. I built two sibling policies and only the first one fires.",
+    "files": [],
+    "expected_behavior": [
+      "Explains that sibling policies stop at the first match unless continue is enabled on the matching one",
+      "Either sets continue: true on the first route, or nests the critical route under the team route",
+      "Uses matcher syntax correctly (object_matchers in file provisioning, or label matchers in the UI)",
+      "Mentions Preview routing or a test alert to verify"
+    ]
+  },
+  {
+    "id": "flapping-and-nodata",
+    "skills": ["grafana-alerting"],
+    "query": "My alert on rate of 5xx flaps and sometimes shows DatasourceNoData alerts at night when traffic is zero. How do I fix it?",
+    "files": [],
+    "expected_behavior": [
+      "Adds a pending period (for) so the condition must hold for several evaluations",
+      "Sets the No Data handling explicitly (for example Normal) when no data is expected, or fixes the query so the zero-traffic case returns a value",
+      "Mentions keep_firing_for or a recovery window if it flaps on resolve",
+      "Notes alerting on a ratio of rate() uses a window of at least 4 scrape intervals"
+    ]
+  },
+  {
+    "id": "labels-vs-annotations",
+    "skills": ["grafana-alerting"],
+    "query": "I put the current value in a label so that notifications show it: labels: { value: \"{{ $values.B }}\" }. Now I get a new alert each evaluation and old ones resolve.",
+    "files": [],
+    "expected_behavior": [
+      "Explains that labels identify the alert instance; changing a label value creates a new instance and resolves the old one",
+      "Moves the value to an annotation (summary or description) and keeps labels stable",
+      "Mentions routing labels such as severity and team stay in labels, and runbook_url in annotations"
+    ]
+  },
+  {
+    "id": "slo-alert-design",
+    "skills": ["grafana-alerting"],
+    "query": "Design alerting for a 99.9% availability SLO. I was going to alert when the 5m error ratio exceeds 0.1%.",
+    "files": [],
+    "expected_behavior": [
+      "Recommends multi-window multi-burn-rate alerts instead of a single short-window threshold at the SLO error rate",
+      "Gives burn-rate tiers (for example 14.4 over 1h/5m and 6 over 6h/30m for paging; 3 over 1d/2h and 1 over 3d/6h for tickets)",
+      "Routes pages and tickets to different receivers via a severity label",
+      "Says to alert on symptoms (user-facing errors) rather than causes such as CPU"
+    ]
+  },
+  {
+    "id": "redherring-logql",
+    "skills": ["grafana-alerting"],
+    "query": "What LogQL filter finds lines containing 'connection reset' but not 'healthcheck'?",
+    "files": [],
+    "expected_behavior": [
+      "Answers with a LogQL line filter such as {app=\"x\"} |= \"connection reset\" != \"healthcheck\"",
+      "Does not discuss alert routing"
+    ]
+  }
+]

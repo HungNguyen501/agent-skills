@@ -1,0 +1,60 @@
+[
+  {
+    "id": "k8s-scrape-drop-targets",
+    "skills": ["grafana-alloy-config"],
+    "query": "Write an Alloy config that discovers Kubernetes pods, scrapes only pods annotated prometheus.io/scrape=true, and remote-writes to a Prometheus-compatible endpoint. Credentials come from the environment.",
+    "files": [],
+    "expected_behavior": [
+      "Chains discovery.kubernetes -> discovery.relabel -> prometheus.scrape -> prometheus.remote_write using forward_to and targets references",
+      "Does the keep/drop on the __meta_kubernetes_pod_annotation_* label in discovery.relabel, not prometheus.relabel, because __meta_ labels are gone after discovery",
+      "Reads credentials with sys.env and does not hardcode them",
+      "Uses the receiver export for forward_to and the targets export for targets"
+    ]
+  },
+  {
+    "id": "log-pipeline-cardinality",
+    "skills": ["grafana-alloy-config"],
+    "query": "In my Alloy loki.process I extract level, request_id and user_id from JSON logs and promote all three to labels with stage.labels. Loki is complaining about streams. Fix it.",
+    "files": [],
+    "expected_behavior": [
+      "Keeps only level (bounded) as a label",
+      "Moves request_id and user_id to stage.structured_metadata or leaves them in the log line",
+      "Explains that stage.json only fills the extracted map and labels are set explicitly by stage.labels",
+      "Mentions dropping noisy lines with stage.drop before expensive stages when possible"
+    ]
+  },
+  {
+    "id": "otlp-in-container",
+    "skills": ["grafana-alloy-config"],
+    "query": "Alloy runs as a sidecar in Kubernetes. My app sends OTLP to alloy:4317 but connection is refused. Config has otelcol.receiver.otlp with grpc {} and an otlp exporter to Tempo.",
+    "files": [],
+    "expected_behavior": [
+      "Identifies that the receiver's default listen address is localhost and must be set to 0.0.0.0:4317 (and 4318 for http)",
+      "Shows the output block routing traces to a processor or exporter",
+      "Recommends otelcol.processor.batch before the exporter and memory_limiter first",
+      "Suggests checking the component health in the Alloy UI and otelcol receiver/exporter metrics"
+    ]
+  },
+  {
+    "id": "migrate-promtail",
+    "skills": ["grafana-alloy-config"],
+    "query": "We still run Promtail and Grafana Agent static mode. How do we move to Alloy?",
+    "files": [],
+    "expected_behavior": [
+      "Says both are superseded by Alloy",
+      "Recommends the alloy convert command with the matching --source-format (promtail, static, prometheus, otelcol) and reviewing the report of unsupported fields",
+      "Says to run the converted config side by side, check component health, then cut over",
+      "Warns that positions files (log read offsets) need a persistent storage path or logs re-ingest"
+    ]
+  },
+  {
+    "id": "redherring-dashboard",
+    "skills": ["grafana-alloy-config"],
+    "query": "How do I add a dropdown variable to a Grafana dashboard that lists all namespaces?",
+    "files": [],
+    "expected_behavior": [
+      "Answers with a Grafana query variable (for example label_values(kube_pod_info, namespace))",
+      "Does not produce an Alloy config"
+    ]
+  }
+]
