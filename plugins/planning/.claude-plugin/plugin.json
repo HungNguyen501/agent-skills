@@ -1,0 +1,6 @@
+{
+  "name": "planning",
+  "description": "Planning documents for software work: choosing, writing and reviewing PRDs and RFCs (design docs) with templates and traceable requirement IDs.",
+  "version": "0.1.0",
+  "license": "Apache-2.0"
+}

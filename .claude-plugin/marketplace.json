@@ -30,6 +30,11 @@
       "description": "Grafana stack knowledge: PromQL, LogQL and TraceQL queries, Alloy pipelines, dashboards as code, alerting, data source provisioning and telemetry cost control."
     },
     {
+      "name": "planning",
+      "source": "./plugins/planning",
+      "description": "Planning documents for software work: choosing, writing and reviewing PRDs and RFCs (design docs) with templates and traceable requirement IDs."
+    },
+    {
       "name": "python",
       "source": "./plugins/python",
       "description": "Python conventions and project setup: code style, docstrings, unit tests and new-project scaffolding."
