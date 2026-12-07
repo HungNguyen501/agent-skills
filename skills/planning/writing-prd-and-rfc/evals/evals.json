@@ -1,20 +1,24 @@
 [
   {
     "id": "which-document",
-    "skills": ["writing-prd-and-rfc"],
+    "skills": [
+      "writing-prd-and-rfc"
+    ],
     "query": "We're adding SSO login to our B2B product. Engineering and product keep arguing about whether we need a PRD or an RFC. Who writes what, and in what order?",
     "files": [],
     "expected_behavior": [
       "Says the PRD decides what to build and what done means, and the RFC decides how to build it and what is traded off",
       "Gives the order: PRD first, then RFC, then a short decision record once the RFC closes",
-      "Names the usual authors: product owner for the PRD, engineer or tech lead for the RFC",
+      "Names the usual authors: whoever owns the problem for the PRD, engineer or tech lead for the RFC",
       "Names the readers each document needs, including security or operations for the RFC",
       "Does not treat the two as interchangeable or merge them into one document"
     ]
   },
   {
     "id": "prd-from-vague-idea",
-    "skills": ["writing-prd-and-rfc"],
+    "skills": [
+      "writing-prd-and-rfc"
+    ],
     "query": "Write a PRD for a feature that lets customers export their invoices. I don't have much detail yet, just that finance teams keep asking for it.",
     "files": [],
     "expected_behavior": [
@@ -26,7 +30,9 @@
   },
   {
     "id": "prd-contains-solution",
-    "skills": ["writing-prd-and-rfc"],
+    "skills": [
+      "writing-prd-and-rfc"
+    ],
     "query": "Review this PRD excerpt:\n\nFR-3: The system shall store notification preferences in a Postgres table with a JSONB column and expose them via a GraphQL mutation.\nNFR-1: The system should be fast and scalable.\nGoal: Improve user happiness.",
     "files": [],
     "expected_behavior": [
@@ -38,7 +44,9 @@
   },
   {
     "id": "rfc-for-design-change",
-    "skills": ["writing-prd-and-rfc"],
+    "skills": [
+      "writing-prd-and-rfc"
+    ],
     "query": "Write an RFC proposing we move our session storage from the app database to Redis. About 40k daily active users, sessions currently cause hot rows on the users table.",
     "files": [],
     "expected_behavior": [
@@ -52,7 +60,9 @@
   },
   {
     "id": "rfc-too-big",
-    "skills": ["writing-prd-and-rfc"],
+    "skills": [
+      "writing-prd-and-rfc"
+    ],
     "query": "My RFC for the new billing platform has 40 acceptance criteria, covers the ledger, invoicing, tax, dunning and the admin UI, and the review has stalled for three weeks. What should I do?",
     "files": [],
     "expected_behavior": [
@@ -64,7 +74,9 @@
   },
   {
     "id": "accepted-rfc-changes",
-    "skills": ["writing-prd-and-rfc"],
+    "skills": [
+      "writing-prd-and-rfc"
+    ],
     "query": "RFC-014 was accepted last month and the team is halfway through implementing it. We just learned the vendor API we chose has a rate limit that breaks the design. Should I just edit RFC-014?",
     "files": [],
     "expected_behavior": [
@@ -76,7 +88,9 @@
   },
   {
     "id": "small-change-skip-docs",
-    "skills": ["writing-prd-and-rfc"],
+    "skills": [
+      "writing-prd-and-rfc"
+    ],
     "query": "Our designer wants the 'Save' button on the settings page to be green instead of blue. Should I write a PRD and an RFC for this?",
     "files": [],
     "expected_behavior": [
@@ -86,7 +100,9 @@
   },
   {
     "id": "fund-or-not",
-    "skills": ["writing-prd-and-rfc"],
+    "skills": [
+      "writing-prd-and-rfc"
+    ],
     "query": "Leadership wants to know whether we should invest a team for six months in a new marketplace product. Write me the PRD so they can decide.",
     "files": [],
     "expected_behavior": [
@@ -97,7 +113,9 @@
   },
   {
     "id": "review-before-build",
-    "skills": ["writing-prd-and-rfc"],
+    "skills": [
+      "writing-prd-and-rfc"
+    ],
     "query": "Our RFC is drafted. How do we know it's ready for engineers to start implementing and for reviewers to sign off?",
     "files": [],
     "expected_behavior": [
@@ -107,8 +125,65 @@
     ]
   },
   {
+    "id": "rfc-without-prd",
+    "skills": [
+      "writing-prd-and-rfc"
+    ],
+    "query": "Our repo has docs/prd and docs/rfc but both are empty. Write the RFC for a new /standup command in our Slack bot that posts a team summary every morning.",
+    "files": [],
+    "expected_behavior": [
+      "Says the PRD comes first for a new feature and does not write the RFC before there is a PRD",
+      "Drafts or asks for the short PRD content first: the user, the problem, numbered requirements with acceptance criteria and how success is measured",
+      "Says the RFC will then cite the PRD requirements it satisfies, qualified with the PRD number",
+      "Does not invent success metrics or targets; marks them as open or as assumptions"
+    ]
+  },
+  {
+    "id": "rfc-hard-to-reverse-no-prd",
+    "skills": [
+      "writing-prd-and-rfc"
+    ],
+    "query": "We want to rename the queue job path our workers consume. Old jobs may still be in the queue during deploy. No user-visible change. Do I need a PRD first?",
+    "files": [],
+    "expected_behavior": [
+      "Says a PRD is not needed because users get nothing new, but an RFC is, since the change is hard to reverse and has a rollout order",
+      "Says the RFC names the requirement it protects (for example a reliability or compatibility NFR) or states the problem and goals itself",
+      "Mentions a rollout order that keeps queued jobs working, and a rollback step"
+    ]
+  },
+  {
+    "id": "repo-layout-and-naming",
+    "skills": [
+      "writing-prd-and-rfc"
+    ],
+    "query": "We want PRDs and RFCs to live in our code repo, and have the agent plan implementation from them. How should we lay out the folders, name the files and index them?",
+    "files": [],
+    "expected_behavior": [
+      "Proposes docs/prd and docs/rfc with an index file in docs",
+      "Proposes zero-padded numbered IDs (PRD-001, RFC-001) with a short slug, a separate counter per type, permanent and never reused",
+      "Says requirement IDs are only unique within a PRD, so other documents cite them with the PRD number (for example PRD-001 FR-3)",
+      "Says to follow an existing repo convention if the repo already has one",
+      "Says the PRD's header lists its RFCs and the RFC's header names its PRD, and that each new document gets its index row in the same change"
+    ]
+  },
+  {
+    "id": "accept-rfc-draft-prd",
+    "skills": [
+      "writing-prd-and-rfc"
+    ],
+    "query": "RFC-007 got two approvals so I'm setting it to Accepted. It serves PRD-003, which is still Draft with three open questions. Fine?",
+    "files": [],
+    "expected_behavior": [
+      "Says no: an RFC should not be Accepted before the PRD it serves is Approved, because the RFC must satisfy agreed requirements",
+      "Says to close or assign the PRD's open questions and approve the PRD first, then accept the RFC",
+      "Notes that if the RFC's review revealed a requirement problem, the fix starts in the PRD"
+    ]
+  },
+  {
     "id": "redherring-readme",
-    "skills": ["writing-prd-and-rfc"],
+    "skills": [
+      "writing-prd-and-rfc"
+    ],
     "query": "Write the README and API reference docs for our payments service so new developers can get started.",
     "files": [],
     "expected_behavior": [

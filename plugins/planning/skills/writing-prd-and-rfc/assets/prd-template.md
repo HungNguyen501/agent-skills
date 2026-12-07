@@ -5,10 +5,10 @@
 | | |
 |---|---|
 | Status | Draft / In review / Approved / Superseded |
-| Owner | <product owner> |
+| Owner | <name> |
 | Reviewers | <engineering, design, QA, support, go-to-market, legal as needed> |
 | Last updated | <YYYY-MM-DD> |
-| Related | <PR/FAQ or proposal, RFCs, prior PRD> |
+| Related | <PR/FAQ or proposal, the RFCs that satisfy this PRD (RFC-nnn), prior PRD> |
 
 ## 1. Overview
 

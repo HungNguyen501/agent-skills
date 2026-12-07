@@ -36,6 +36,7 @@ Ask the user before rewriting when a High finding can only be closed by them (bu
 | Dependencies | A dependency has a higher number than the RFC that needs it, or a dependency is not Implemented but this RFC is marked ready |
 | Reviewers | An affected system's owner, or security or operations where required, has not seen it |
 | Lifecycle | An Accepted RFC was edited in place instead of using implementation notes or a superseding RFC |
+| PRD first | The RFC serves a PRD that is not Approved, or cites requirements the PRD does not define |
 
 ## Cold read
 

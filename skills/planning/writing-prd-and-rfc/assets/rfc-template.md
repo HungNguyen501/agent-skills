@@ -9,7 +9,7 @@
 | Reviewers | <owners of every affected system; security and operations when data handling, exposure or runtime behaviour change> |
 | Created | <YYYY-MM-DD> |
 | Review deadline | <YYYY-MM-DD> (silence is not approval) |
-| Serves | <FR-n, NFR-n from the PRD, or "no PRD: see Context"> |
+| Serves | <PRD-nnn FR-n, NFR-n, or "no PRD: <reason>"> |
 | Depends on | <RFC-nnn, or none> |
 | Supersedes | <RFC-nnn, or none> |
 | Size | Mini (1-3 pages) / Standard / Large |
@@ -82,7 +82,7 @@
 
 | ID | Criterion | Serves |
 |---|---|---|
-| AC-1 | <given / when / then, or measurable result> | FR-1 |
+| AC-1 | <given / when / then, or measurable result> | PRD-<nnn> FR-1 |
 | AC-2 | | |
 
 Release checklist (needs a person or another machine):
@@ -101,6 +101,7 @@ Release checklist (needs a person or another machine):
 
 - Outcome: <Accepted / Rejected / Withdrawn>
 - Date: <YYYY-MM-DD>
+- Approved by: <reviewers>, <YYYY-MM-DD>
 - Deciders: <names>
 - Rationale: <why this option>
 - Dissent: <who objected and why, or none>
