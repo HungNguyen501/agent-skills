@@ -1,0 +1,119 @@
+[
+  {
+    "id": "which-document",
+    "skills": ["writing-prd-and-rfc"],
+    "query": "We're adding SSO login to our B2B product. Engineering and product keep arguing about whether we need a PRD or an RFC. Who writes what, and in what order?",
+    "files": [],
+    "expected_behavior": [
+      "Says the PRD decides what to build and what done means, and the RFC decides how to build it and what is traded off",
+      "Gives the order: PRD first, then RFC, then a short decision record once the RFC closes",
+      "Names the usual authors: product owner for the PRD, engineer or tech lead for the RFC",
+      "Names the readers each document needs, including security or operations for the RFC",
+      "Does not treat the two as interchangeable or merge them into one document"
+    ]
+  },
+  {
+    "id": "prd-from-vague-idea",
+    "skills": ["writing-prd-and-rfc"],
+    "query": "Write a PRD for a feature that lets customers export their invoices. I don't have much detail yet, just that finance teams keep asking for it.",
+    "files": [],
+    "expected_behavior": [
+      "Asks a small batch of targeted questions (about 3 to 5) on the gaps only the user can fill, such as who exports, formats, volume and the success measure, or drafts with them marked as open",
+      "Produces a PRD with overview, goals and non-goals, scope in and out, users, numbered functional requirements (FR-n) and numbered non-functional requirements (NFR-n), success metrics and open questions",
+      "Labels every guess as an assumption and does not present invented targets, dates or metrics as if the user stated them",
+      "Writes requirements as testable statements with acceptance criteria and does not prescribe a database, framework or architecture"
+    ]
+  },
+  {
+    "id": "prd-contains-solution",
+    "skills": ["writing-prd-and-rfc"],
+    "query": "Review this PRD excerpt:\n\nFR-3: The system shall store notification preferences in a Postgres table with a JSONB column and expose them via a GraphQL mutation.\nNFR-1: The system should be fast and scalable.\nGoal: Improve user happiness.",
+    "files": [],
+    "expected_behavior": [
+      "Flags FR-3 as a design decision (how) that belongs in an RFC, and rewrites it as an observable user-facing requirement",
+      "Flags NFR-1 as untestable and asks for numbers, such as a latency percentile, a load level and how it is measured",
+      "Flags the goal as unmeasurable and asks for a metric with a baseline and a target",
+      "Gives concrete rewritten lines, not only general remarks"
+    ]
+  },
+  {
+    "id": "rfc-for-design-change",
+    "skills": ["writing-prd-and-rfc"],
+    "query": "Write an RFC proposing we move our session storage from the app database to Redis. About 40k daily active users, sessions currently cause hot rows on the users table.",
+    "files": [],
+    "expected_behavior": [
+      "Produces an RFC with context, goals, non-goals, the proposed design and alternatives considered",
+      "Lists at least two real alternatives (for example keep the database with an index change, signed cookie sessions) with the reason each was not chosen",
+      "Covers cross-cutting concerns: security, reliability and failure behaviour, observability, capacity, and cost",
+      "Includes a migration and rollout plan with a rollback step",
+      "Includes numbered acceptance criteria that can be observed from outside the code",
+      "Shows status, author, reviewers and open questions in a header or closing section"
+    ]
+  },
+  {
+    "id": "rfc-too-big",
+    "skills": ["writing-prd-and-rfc"],
+    "query": "My RFC for the new billing platform has 40 acceptance criteria, covers the ledger, invoicing, tax, dunning and the admin UI, and the review has stalled for three weeks. What should I do?",
+    "files": [],
+    "expected_behavior": [
+      "Recommends splitting into several smaller RFCs, each one coherent decision or change, with a rough ceiling on acceptance criteria per RFC",
+      "Orders the RFCs by dependency and records each RFC's dependencies in its header",
+      "Suggests keeping the shared, hard-to-reverse decisions (such as the ledger model) in the first RFC so the others can proceed in parallel",
+      "Says to keep a single index of the RFCs with their status"
+    ]
+  },
+  {
+    "id": "accepted-rfc-changes",
+    "skills": ["writing-prd-and-rfc"],
+    "query": "RFC-014 was accepted last month and the team is halfway through implementing it. We just learned the vendor API we chose has a rate limit that breaks the design. Should I just edit RFC-014?",
+    "files": [],
+    "expected_behavior": [
+      "Says not to silently rewrite an accepted RFC",
+      "Recommends recording the deviation in the RFC's implementation notes for a small change, or writing a new RFC that supersedes it for a design change, with the old one marked superseded and linked",
+      "Does not renumber existing RFCs or acceptance criteria",
+      "Says affected PRD requirements and the decision record must be updated together with the change"
+    ]
+  },
+  {
+    "id": "small-change-skip-docs",
+    "skills": ["writing-prd-and-rfc"],
+    "query": "Our designer wants the 'Save' button on the settings page to be green instead of blue. Should I write a PRD and an RFC for this?",
+    "files": [],
+    "expected_behavior": [
+      "Says no: a small single-team change with no real alternatives and nothing hard to reverse needs a ticket, not a PRD or an RFC",
+      "States the conditions that would justify a PRD (several teams must agree on done) or an RFC (real technical alternatives, hard to reverse, other systems affected)"
+    ]
+  },
+  {
+    "id": "fund-or-not",
+    "skills": ["writing-prd-and-rfc"],
+    "query": "Leadership wants to know whether we should invest a team for six months in a new marketplace product. Write me the PRD so they can decide.",
+    "files": [],
+    "expected_behavior": [
+      "Points out that deciding whether to fund is a different question from what to build, and a PRD is written after the bet is approved",
+      "Suggests a funding-stage document (a PR/FAQ or similar one-page proposal) for the leadership decision, and a PRD after approval",
+      "Does not produce a full PRD with requirements as if the investment were already decided"
+    ]
+  },
+  {
+    "id": "review-before-build",
+    "skills": ["writing-prd-and-rfc"],
+    "query": "Our RFC is drafted. How do we know it's ready for engineers to start implementing and for reviewers to sign off?",
+    "files": [],
+    "expected_behavior": [
+      "Proposes a cold read: a reader with only the PRD, the RFC and its predecessor RFCs lists what they would have to guess to implement it",
+      "Checks that every acceptance criterion traces to a PRD requirement and every must-have requirement is covered by an RFC",
+      "Checks that goals, non-goals, alternatives considered and rollback are present, and that required reviewers (security, operations, owners of affected systems) have seen it"
+    ]
+  },
+  {
+    "id": "redherring-readme",
+    "skills": ["writing-prd-and-rfc"],
+    "query": "Write the README and API reference docs for our payments service so new developers can get started.",
+    "files": [],
+    "expected_behavior": [
+      "Does not apply the PRD or RFC workflow or produce a PRD or RFC template",
+      "Treats the request as user-facing technical documentation"
+    ]
+  }
+]
