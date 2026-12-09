@@ -5,6 +5,8 @@ UV      ?= uv
 AGENT   ?= cc
 SCAFFOLD = skills/scaffolding/scaffold-agent-repo-$(AGENT)/scripts/scaffold.py
 TAB      = $(shell printf '\t')
+# pipefail needs bash. Without it a pipeline reports only its last command, so a failed scaffold script looks like success.
+SHELL    = /bin/bash
 
 .DEFAULT_GOAL := help
 .PHONY: help list list-hub list-vendor scaffold submodules validate build check test
@@ -22,7 +24,7 @@ help:
 
 # Tab-separated rows (name, origin, description) become aligned columns. The description is cut to one line.
 define show
-	@$(PYTHON) $(SCAFFOLD) --hub . --list $(1) | awk -F'\t' -v only="$(2)" 'only == "" || index($$2, only) { print }' | column -t -s '$(TAB)' | cut -c1-160
+	@set -o pipefail; $(PYTHON) $(SCAFFOLD) --hub . --list $(1) | awk -F'\t' -v only="$(2)" 'only == "" || index($$2, only) { print }' | column -t -s '$(TAB)' | cut -c1-160
 endef
 
 list:
