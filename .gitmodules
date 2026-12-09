@@ -1,3 +1,6 @@
 [submodule "vendor/databricks-agent-skills"]
 	path = vendor/databricks-agent-skills
 	url = https://github.com/databricks/databricks-agent-skills
+[submodule "vendor/dbt-agent-skills"]
+	path = vendor/dbt-agent-skills
+	url = https://github.com/dbt-labs/dbt-agent-skills

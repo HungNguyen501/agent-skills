@@ -62,5 +62,34 @@
       "Recognises the request is for Codex, not Claude Code, and does not write .claude/skills/",
       "Points to the Codex scaffold skill"
     ]
+  },
+  {
+    "id": "install-vendored-skill",
+    "skills": [
+      "scaffold-agent-repo-cc"
+    ],
+    "query": "Set up ../analytics for Claude Code with the dbt skills adding-dbt-unit-test and running-dbt-commands. They come from the dbt-agent-skills repo that the hub vendors.",
+    "files": [],
+    "expected_behavior": [
+      "Passes the plain skill names to scripts/scaffold.py with the hub as --hub, and does not hand-copy folders out of vendor/",
+      "Runs --dry-run first and shows that each source path is under vendor/dbt-agent-skills/",
+      "Installs each skill flat under .claude/skills/<name>/ in the destination, not under the vendor's group folders",
+      "Does not edit anything under vendor/",
+      "Tells the user the manifest records the vendor repo commit each skill was copied at"
+    ]
+  },
+  {
+    "id": "list-before-choosing",
+    "skills": [
+      "scaffold-agent-repo-cc"
+    ],
+    "query": "I want to set up ../analytics for Claude Code with some dbt skills but I don't know their names. What can I install?",
+    "files": [],
+    "expected_behavior": [
+      "Runs scripts/scaffold.py with --hub and --list, and does not guess names or browse vendor/ by hand",
+      "Shows or summarises the vendored dbt skills with their origin vendor/dbt-agent-skills",
+      "Asks which skills to install, or proposes one to three, and does not install anything yet",
+      "Writes nothing to the destination"
+    ]
   }
 ]
