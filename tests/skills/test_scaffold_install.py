@@ -176,3 +176,167 @@ def test_the_plan_matches_what_an_install_then_does(env):
 
     assert (dest / ".gitignore").read_text(encoding="utf-8") == "build/\n.claude/settings.local.json\n"
     assert (dest / ".claude/settings.example.json").is_file()
+
+
+# Vendored skills: third-party repos under <hub>/vendor/<repo>/skills, in a flat or a grouped layout.
+
+
+@pytest.fixture(name="vendored")
+def vendored_hub(env):
+    """The env hub plus vendor/flat/skills/gamma and vendor/grouped/skills/grp/skills/delta"""
+    from tests.mocks import make_skill
+
+    hub = env[1]
+    make_skill(hub / "vendor/flat/skills", "gamma", evals=None, files={"scripts/run.sh": "echo gamma\n"})
+    make_skill(hub / "vendor/grouped/skills/grp/skills", "delta", evals=None, files={"references/d.md": "delta\n"})
+    return env
+
+
+def test_installs_flat_and_grouped_vendored_skills_by_name(vendored):
+    _, _, _, skills_dir, run = vendored
+
+    assert run("--skills", "gamma,delta") == 0
+    assert (skills_dir / "gamma/scripts/run.sh").exists()
+    assert (skills_dir / "delta/references/d.md").exists()
+    assert not (skills_dir / "grp").exists()
+
+
+def test_vendored_and_hub_skills_install_together(vendored):
+    _, _, _, skills_dir, run = vendored
+
+    assert run("--skills", "alpha,gamma") == 0
+    assert manifest(skills_dir)["skills"] == ["alpha", "gamma"]
+
+
+def test_unknown_name_lists_vendored_skills_too(vendored, capsys):
+    *_, run = vendored
+
+    assert run("--skills", "nope") == 1
+    assert "Available: alpha, beta, gamma, delta" in capsys.readouterr().err
+
+
+def test_dry_run_shows_the_vendor_source(vendored, capsys):
+    _, _, dest, _, run = vendored
+
+    assert run("--skills", "gamma", "--dry-run") == 0
+    assert "vendor/flat/skills/gamma" in capsys.readouterr().out
+    assert list(dest.iterdir()) == []
+
+
+def test_hub_skill_wins_over_a_vendored_skill_of_the_same_name(vendored):
+    from tests.mocks import make_skill
+
+    _, hub, _, skills_dir, run = vendored
+    make_skill(hub / "vendor/flat/skills", "alpha", evals=None, files={"from-vendor.txt": "x\n"})
+
+    assert run("--skills", "alpha") == 0
+    assert (skills_dir / "alpha/references/a.md").exists()
+    assert not (skills_dir / "alpha/from-vendor.txt").exists()
+
+
+def test_a_skill_file_nested_inside_a_vendored_skill_is_not_a_skill(vendored, capsys):
+    from tests.mocks import make_skill
+
+    _, hub, _, _, run = vendored
+    make_skill(hub / "vendor/flat/skills/gamma/references", "fixture", evals=None)
+
+    assert run("--skills", "fixture") == 1
+    assert "`fixture` not found" in capsys.readouterr().err
+
+
+def test_vendored_skill_outside_a_vendor_skills_folder_is_not_found(vendored, capsys):
+    from tests.mocks import make_skill
+
+    _, hub, _, _, run = vendored
+    make_skill(hub / "vendor/flat/experimental", "exp", evals=None)
+
+    assert run("--skills", "exp") == 1
+    assert "`exp` not found" in capsys.readouterr().err
+
+
+def test_vendored_skill_reached_through_a_symlink_is_not_found(vendored, tmp_path, capsys):
+    from tests.mocks import make_skill, symlink_or_skip
+
+    _, hub, _, _, run = vendored
+    outside = make_skill(tmp_path / "elsewhere", "leak", evals=None)
+    symlink_or_skip(str(outside), hub / "vendor/flat/skills/leak")
+
+    assert run("--skills", "leak") == 1
+    assert "`leak` not found" in capsys.readouterr().err
+
+
+def test_vendored_skill_records_the_vendor_repo_revision(vendored, monkeypatch):
+    module, hub, _, skills_dir, run = vendored
+    monkeypatch.setattr(module, "git_revision", lambda path: "vendor-rev" if "vendor" in path.parts else "hub-rev")
+
+    assert run("--skills", "alpha,gamma") == 0
+
+    data = manifest(skills_dir)
+    assert data["revisions"]["gamma"] == "vendor-rev"
+    assert data["revisions"]["alpha"] == "rev1"  # hub skills still use hub_revision
+    assert data["hub_revision"] == "rev1"
+
+
+def test_instruction_file_describes_a_vendored_skill(vendored):
+    _, _, dest, _, run = vendored
+
+    assert run("--skills", "gamma") == 0
+    text = next(p for p in (dest / "CLAUDE.md", dest / "AGENTS.md") if p.exists()).read_text(encoding="utf-8")
+    assert "`gamma`: Does a thing." in text
+
+
+# --list: shows every installable skill with its origin, and needs neither --dest nor --skills.
+
+
+def _rows(capsys):
+    """Parsed `name, origin, description` rows from the output of --list"""
+    return [line.split("\t") for line in capsys.readouterr().out.splitlines()]
+
+
+def test_list_shows_hub_and_vendored_skills_with_their_origin(vendored, capsys):
+    module, hub, *_ = vendored
+
+    assert module.main(["--hub", str(hub), "--list"]) == 0
+
+    assert {(n, o) for n, o, _ in _rows(capsys)} == {
+        ("alpha", "hub/demo"), ("beta", "hub/demo"), ("gamma", "vendor/flat"), ("delta", "vendor/grouped"),
+    }
+
+
+def test_list_rows_carry_the_description(vendored, capsys):
+    module, hub, *_ = vendored
+    module.main(["--hub", str(hub), "--list"])
+
+    assert all(desc == "Does a thing. Use when testing." for _, _, desc in _rows(capsys))
+
+
+@pytest.mark.parametrize(("which", "expected"), [("hub", {"alpha", "beta"}), ("vendor", {"gamma", "delta"}), ("all", {"alpha", "beta", "gamma", "delta"})])
+def test_list_can_be_limited_to_hub_or_vendor(vendored, capsys, which, expected):
+    module, hub, *_ = vendored
+
+    assert module.main(["--hub", str(hub), "--list", which]) == 0
+    assert {n for n, _, _ in _rows(capsys)} == expected
+
+
+def test_list_writes_nothing_and_needs_no_destination(vendored, capsys):
+    module, hub, dest, *_ = vendored
+
+    assert module.main(["--hub", str(hub), "--list"]) == 0
+    assert list(dest.iterdir()) == []
+
+
+def test_list_of_a_hub_without_skills_is_an_error(env, tmp_path, capsys):
+    module, *_ = env
+
+    assert module.main(["--hub", str(tmp_path / "nowhere"), "--list"]) == 1
+    assert "no skills/ directory" in capsys.readouterr().err
+
+
+def test_install_without_dest_or_skills_is_a_usage_error(env, capsys):
+    module, hub, *_ = env
+
+    with pytest.raises(SystemExit) as exit_info:
+        module.main(["--hub", str(hub)])
+
+    assert exit_info.value.code == 2
+    assert "--dest and --skills are required" in capsys.readouterr().err

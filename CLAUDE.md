@@ -6,6 +6,7 @@ Central hub of agent skills. Source of truth is `skills/<domain>/<skill>/`. Read
 
 - `uv run pytest` runs the tests. They mirror the source tree (`tests/scripts/test_<module>.py`, `tests/runtimes/python/test_loader.py`); shared builders live in `tests/mocks.py`.
 - `uv run python scripts/validate.py` checks all skills under `skills/`.
+- `make help` lists shortcuts: `make list`, `make list-vendor`, `make scaffold DEST=... SKILLS=a,b` (installs hub or vendored skills into another repo).
 - `uv run python scripts/build.py` regenerates `plugins/` and `.claude-plugin/marketplace.json`. `--check` verifies only.
 
 ## Rules

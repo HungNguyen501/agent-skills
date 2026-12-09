@@ -2,11 +2,14 @@
 """Installs hub skills into a destination repo in the Claude Code layout.
 
 Usage: scaffold.py --hub HUB_DIR --dest DEST_DIR --skills NAME[,NAME...] [--dry-run] [--force]
+       scaffold.py --hub HUB_DIR --list [all|hub|vendor]
 
-Resolves each name to HUB_DIR/skills/<domain>/<name>, copies it to DEST_DIR/.claude/skills/<name>/ without evals/ and
+Resolves each name to HUB_DIR/skills/<domain>/<name> or, failing that, to a skill of a vendored third-party repo under
+HUB_DIR/vendor/<repo>/skills (flat or grouped), copies it to DEST_DIR/.claude/skills/<name>/ without evals/ and
 caches, writes DEST_DIR/CLAUDE.md if absent, and records what was installed in
 DEST_DIR/.claude/skills/.hub-skills.json.
 Also writes .claude/settings.example.json and ignores .claude/settings.local.json.
+--list prints one tab-separated `name, origin, description` row per installable skill and writes nothing.
 Nothing is written when any name is unknown or any destination skill exists (unless --force). A failure part way
 restores the previous state. Exit status is 1 on error.
 """
@@ -75,9 +78,11 @@ def extras_plan(dest):
 
 
 def find_skills(hub):
-    """Maps skill name to directory for every skills/<domain>/<name>/SKILL.md under the hub.
+    """Maps skill name to directory for every installable skill: the hub's own, then the vendored ones.
 
-    A skill reached through a symlinked domain folder, or one that resolves outside the hub's skills folder, is left out:
+    Hub skills live at skills/<domain>/<name>/SKILL.md. Vendored skills come from `vendored_skills`. A hub skill wins
+    over a vendored skill of the same name, and the first vendor repo in name order wins between vendors.
+    A skill reached through a symlinked domain folder, or one that resolves outside its own repo, is left out:
     the script refuses to copy files that live elsewhere.
     """
     root = (hub / "skills").resolve()
@@ -87,7 +92,50 @@ def find_skills(hub):
         if skill.parent.is_symlink() or not skill.resolve().is_relative_to(root):
             continue
         found[skill.name] = skill
+    for skill in vendored_skills(hub):
+        found.setdefault(skill.name, skill)
     return found
+
+
+def vendored_skills(hub):
+    """Lists skill folders under HUB/vendor/<repo>/skills, whatever the nesting (skills/<name> or skills/<group>/skills/<name>).
+
+    Only folders under a repo's skills/ count, so a repo's experimental, plugin or test folders are never offered. A
+    SKILL.md inside another skill (a fixture or an example) is not a skill, so shallower folders are taken first and
+    anything beneath one is skipped. A folder reached through a symlink is left out for the same reason as in `find_skills`.
+    """
+    found = []
+    for repo in sorted((hub / "vendor").glob("*")):
+        skills = repo / "skills"
+        if repo.is_symlink() or not skills.is_dir():
+            continue
+        base = repo.resolve()
+        repo_skills = []
+        for path in sorted(skills.rglob("SKILL.md"), key=lambda p: (len(p.parts), p)):
+            skill = path.parent
+            if any(parent in repo_skills for parent in skill.parents):
+                continue
+            if skill.resolve() != base / skill.relative_to(repo):  # a link somewhere in the path
+                continue
+            repo_skills.append(skill)
+        found += repo_skills
+    return found
+
+
+def origin(hub, skill_dir):
+    """Where a skill comes from: `hub/<domain>` for the hub's own skills, `vendor/<repo>` for a vendored repo's."""
+    parts = skill_dir.relative_to(hub).parts
+    return f"{parts[0] if parts[0] == 'vendor' else 'hub'}/{parts[1]}"
+
+
+def list_rows(hub, which):
+    """Tab-separated `name, origin, description` rows for the skills `find_skills` offers, limited to `which` (all, hub or vendor)."""
+    rows = []
+    for name, skill_dir in find_skills(hub).items():
+        where = origin(hub, skill_dir)
+        if which == "all" or where.startswith(f"{which}/"):
+            rows.append(f"{name}\t{where}\t{describe(skill_dir)}")
+    return rows
 
 
 def describe(skill_dir):
@@ -98,15 +146,33 @@ def describe(skill_dir):
     return ""
 
 
-def hub_revision(hub):
-    """Returns the hub's git SHA, or 'unknown' when the hub is not a git checkout or git does not answer in time."""
+def git_revision(path):
+    """Returns the git SHA of the checkout at `path`, or 'unknown' when it is not a git checkout or git does not answer in time."""
     try:
         out = subprocess.run(
-            ["git", "-C", str(hub), "rev-parse", "HEAD"], capture_output=True, text=True, check=True, timeout=GIT_TIMEOUT_SECONDS
+            ["git", "-C", str(path), "rev-parse", "HEAD"], capture_output=True, text=True, check=True, timeout=GIT_TIMEOUT_SECONDS
         )
         return out.stdout.strip()
     except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
         return "unknown"
+
+
+def hub_revision(hub):
+    """Returns the hub's git SHA, or 'unknown' when the hub is not a git checkout or git does not answer in time."""
+    return git_revision(hub)
+
+
+def source_revision(hub, src):
+    """The revision a skill is copied at: the vendor repo's SHA for a vendored skill, the hub's SHA for a hub skill.
+
+    A vendored skill must record its own repo's commit, because the hub only holds a pointer to it.
+    """
+    try:
+        vendor = (hub / "vendor").resolve()
+        parts = src.resolve().relative_to(vendor).parts
+    except ValueError:
+        return hub_revision(hub)
+    return git_revision(vendor / parts[0])
 
 
 def has_symlink(path):
@@ -134,14 +200,18 @@ def plan(hub, dest, names, force):
 
 
 def parse_args(argv):
-    """Parses the command line."""
+    """Parses the command line. Exits with status 2 when an install is requested without --dest and --skills."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--hub", type=Path, required=True, help="path to the agent-skills hub checkout")
-    ap.add_argument("--dest", type=Path, required=True, help="destination repo")
-    ap.add_argument("--skills", required=True, help="comma-separated hub skill names")
+    ap.add_argument("--dest", type=Path, help="destination repo")
+    ap.add_argument("--skills", help="comma-separated skill names, from the hub or from a vendored repo")
+    ap.add_argument("--list", nargs="?", const="all", choices=["all", "hub", "vendor"], help="list installable skills and exit")
     ap.add_argument("--dry-run", action="store_true", help="print the plan and write nothing")
     ap.add_argument("--force", action="store_true", help="replace skills that already exist in the destination")
-    return ap.parse_args(argv)
+    args = ap.parse_args(argv)
+    if not args.list and (args.dest is None or args.skills is None):  # an empty --skills is reported by `prepare`
+        ap.error("--dest and --skills are required unless --list is given")
+    return args
 
 
 def load_manifest(path):
@@ -319,15 +389,17 @@ def write_json_atomic(path, data):
     write_atomic(path, (json.dumps(data, indent=2) + "\n").encode("utf-8"))
 
 
-def update_manifest(manifest, skills_dir, names, revision):
-    """Records what is installed. `revisions` holds the hub commit each skill was copied at, `hub_revision` the latest install."""
+def update_manifest(manifest, skills_dir, installed_now, revision):
+    """Records what is installed. `revisions` holds the commit each skill was copied at (the hub's, or the vendor repo's for
+    a vendored skill), `hub_revision` the hub commit of the latest install. `installed_now` maps each skill just
+    installed to its revision."""
     previous = manifest.get("hub_revision", "unknown")
     known = manifest.get("revisions", {})
     # Drop entries whose folder was deleted, so the manifest lists only what is installed.
     installed = {n for n in manifest["skills"] if (skills_dir / n).is_dir()}
-    manifest["skills"] = sorted(installed | set(names))
+    manifest["skills"] = sorted(installed | set(installed_now))
     # A manifest from before per-skill revisions has one shared revision, which is the best record for its old entries.
-    manifest["revisions"] = {n: revision if n in names else known.get(n, previous) for n in manifest["skills"]}
+    manifest["revisions"] = {n: installed_now[n] if n in installed_now else known.get(n, previous) for n in manifest["skills"]}
     manifest["hub_revision"] = revision
 
 
@@ -351,7 +423,7 @@ def apply_install(args, actions, manifest):
     saved = snapshot(written)
     done = swap_in(actions, skills_dir)
     try:
-        update_manifest(manifest, skills_dir, {n for n, _, _ in actions}, hub_revision(args.hub))
+        update_manifest(manifest, skills_dir, {n: source_revision(args.hub, src) for n, src, _ in actions}, hub_revision(args.hub))
         if not present(instructions):
             write_instructions(args, manifest, instructions)
         write_claude_extras(args.dest)
@@ -396,6 +468,12 @@ def print_plan(actions, dest):
 def main(argv=None):
     """Prints the plan and, unless --dry-run, applies it. Returns the exit status."""
     args = parse_args(argv)
+    if args.list:
+        if not (args.hub / "skills").is_dir():
+            print(f"error: {args.hub} has no skills/ directory", file=sys.stderr)
+            return 1
+        print("\n".join(list_rows(args.hub, args.list)))
+        return 0
     errors, actions, manifest = prepare(args)
     if errors:
         print("\n".join(f"error: {e}" for e in errors), file=sys.stderr)

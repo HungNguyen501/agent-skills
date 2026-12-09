@@ -52,6 +52,17 @@ uv run python scripts/build.py          # regenerate; CI runs build.py --check
 
 `vendor/databricks-agent-skills` is pinned to a commit. Check its license (the Databricks License) before redistributing any of its content.
 
+`vendor/dbt-agent-skills` ([dbt-labs/dbt-agent-skills](https://github.com/dbt-labs/dbt-agent-skills), Apache-2.0) is pinned to a commit. It has three skill groups under `skills/`: `dbt` (analytics engineering, semantic layer, mesh, testing, job troubleshooting), `dbt-extras` and `dbt-migration` (dbt Core to v2, cross-platform, upgrades). Upstream publishes no tags, so the pin is a commit SHA. Its skills are not part of the generated `plugins/`. Install them into another repo with the scaffold scripts, which find vendored skills by their plain name and record the vendor commit in the manifest:
+
+```bash
+make list-vendor                      # vendored skills (VENDOR=dbt-agent-skills to pick a repo)
+make scaffold DEST=../my-repo SKILLS=adding-dbt-unit-test,running-dbt-commands DRY=1   # drop DRY=1 to apply
+```
+
+`make list` shows hub and vendored skills together, `make list-hub` the hub's own, and `AGENT=codex` targets Codex instead of Claude Code. `make help` lists every target. On a fresh clone run `make submodules` first, or `vendor/` is empty.
+
+Or install from upstream (`/plugin marketplace add dbt-labs/dbt-agent-skills`).
+
 ## License
 
 Apache-2.0 for the hub's own content. See [LICENSE](LICENSE). Vendored repos keep their own licenses.
