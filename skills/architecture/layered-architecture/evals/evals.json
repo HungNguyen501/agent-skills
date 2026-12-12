@@ -7,11 +7,25 @@
     "query": "I'm starting a new Python backend repo for an e-commerce service with orders, billing and user accounts, real business rules like discounts and refunds. How should I structure the folders and modules?",
     "files": [],
     "expected_behavior": [
-      "Proposes a concrete directory tree with a top-level module per feature (orders, billing, users) and layers inside each",
-      "Names the layers and what each holds (presentation, application, domain, infrastructure) and the dependency direction between them",
-      "Includes a small shared module with no business rules and a single composition root or entry point",
-      "Says features use each other through application entry points, not by importing another feature's domain or infrastructure",
-      "Recommends adding an architecture test or import rule at the start"
+      "Proposes a layer-first tree with one top-level folder per layer (api, service, infra) plus a shared folder and a composition root, not a folder per feature with layers inside",
+      "Uses the feature names (orders, billing, users) as file or subfolder names inside each layer, consistently across layers",
+      "Puts all database code (ORM entities, repositories, migrations, session handling) and all external-system clients in the single infra module, organized by technology",
+      "States the dependency direction: api, then service, then infra, with shared importable by all and nothing importing upward",
+      "Recommends adding an architecture test or import rule at the start, while the tree is empty"
+    ]
+  },
+  {
+    "id": "infra-scattered-per-feature",
+    "skills": [
+      "layered-architecture"
+    ],
+    "query": "We split our backend into modules per feature: users, loans, payments. Each module has its own controllers, services and its own database and third-party client code. It's getting messy. What should the structure look like instead?",
+    "files": [],
+    "expected_behavior": [
+      "Recommends centralizing database code and external clients in one infra module instead of repeating them in every feature module",
+      "Recommends one module per layer (api, service, infra), with features appearing as names inside the layers",
+      "Says infra is organized by technology (db, clients, cache, messaging) and not by feature",
+      "Says each external client wraps the vendor SDK and exposes small types of its own, so vendor types do not reach the service layer"
     ]
   },
   {
@@ -22,23 +36,9 @@
     "query": "I'm building a small internal admin tool, 4 tables, plain CRUD, one developer. Set it up with controller, service, repository, domain model and DTO layers for every table so it is properly layered.",
     "files": [],
     "expected_behavior": [
-      "Pushes back on five layers for plain CRUD and recommends fewer layers (for example handlers plus data access)",
+      "Pushes back on five layers for plain CRUD and recommends fewer layers (for example api plus infra)",
       "Says a layer whose methods only forward a call to the next layer adds cost and no value",
-      "Gives a condition for adding a layer later, such as business rules appearing that do not fit in a handler"
-    ]
-  },
-  {
-    "id": "dependency-direction-violation",
-    "skills": [
-      "layered-architecture"
-    ],
-    "query": "Review the layering:\n\n# domain/order.py\nfrom sqlalchemy.orm import Session\nfrom api.schemas import OrderRequest\n\nclass Order:\n    def place(self, session: Session, req: OrderRequest):\n        session.add(self)\n        session.commit()",
-    "files": [],
-    "expected_behavior": [
-      "Flags the domain layer importing the ORM session (infrastructure) and the request schema (presentation) as inward-dependency violations",
-      "Proposes an interface (port) owned by the domain or application layer, implemented in infrastructure",
-      "Moves the commit out of the domain object to the application layer's use case",
-      "Gives a concrete fix, not a general remark"
+      "Gives a condition for adding the service layer later, such as business rules appearing that do not fit in a handler"
     ]
   },
   {
@@ -49,23 +49,38 @@
     "query": "Is this endpoint structured right?\n\n@app.post('/checkout')\ndef checkout(req):\n    cart = db.query(Cart).get(req.cart_id)\n    total = sum(i.price * i.qty for i in cart.items)\n    if cart.user.tier == 'gold':\n        total *= 0.9\n    db.add(Payment(cart_id=cart.id, amount=total))\n    db.commit()\n    return {'total': total}",
     "files": [],
     "expected_behavior": [
-      "Identifies the discount rule as business logic that belongs in the domain layer",
-      "Identifies the query, orchestration and commit as use-case work for the application layer",
-      "Leaves the endpoint to parse input, call one use case and map the result to a response",
-      "Does not introduce extra layers beyond what this example needs"
+      "Identifies the discount rule and the orchestration as business logic that belongs in a service",
+      "Moves the query behind a repository in infra and moves the commit into a transaction the service owns, one per use case",
+      "Leaves the endpoint to parse input, call one service method and map the result to a response",
+      "Does not introduce extra layers beyond api, service and infra"
     ]
   },
   {
-    "id": "orm-entity-in-api-response",
+    "id": "handler-imports-repository",
     "skills": [
       "layered-architecture"
     ],
-    "query": "Our GET /users/{id} returns the SQLAlchemy User model directly. It works, and it is less code. Why would we change it?",
+    "query": "Review this:\n\n# api/orders.py\nfrom infra.db.repositories import OrderRepository\nfrom infra.db.session import get_session\n\n@router.get('/orders/{id}')\ndef get_order(id, session=Depends(get_session)):\n    return OrderRepository(session).get(id)\n\nIt's one line, so a service would just forward the call. Is skipping it fine?",
     "files": [],
     "expected_behavior": [
-      "Explains that this couples the API contract to the persistence schema, so a column change breaks clients and can leak fields",
-      "Recommends a response DTO mapped at the presentation boundary",
-      "Acknowledges the trade-off: in a small CRUD service one shared model can be an acceptable, explicit choice"
+      "Flags the handler importing a repository and a session from infra as an api-to-infra violation of the closed-layer rule",
+      "Acknowledges that a pass-through service is a cost, and gives the default: keep layers closed and route the call through a thin service",
+      "Says a documented open-layer exception for trivial reads is acceptable only if it is explicit and enforced by an import rule, and that if most services are pass-through the system should use fewer layers",
+      "Notes that the handler returns an ORM entity and should map it to a response object"
+    ]
+  },
+  {
+    "id": "orm-entity-usage",
+    "skills": [
+      "layered-architecture"
+    ],
+    "query": "We prefer to use our ORM models as the domain objects everywhere: repositories return them, services work on them, and the API serializes them straight into JSON. Less mapping code. Any problem with that?",
+    "files": [],
+    "expected_behavior": [
+      "Accepts ORM entities as the model used by repositories and services, without requiring a separate pure domain layer",
+      "Says the API must still map entities to response objects, because serializing an entity couples the contract to the schema and can leak fields",
+      "Says sessions, queries and driver exceptions stay inside infra and must not be used by the service layer",
+      "Warns that lazy-loaded relations accessed after the transaction closed fail or trigger hidden queries, so load what the response needs inside the service transaction"
     ]
   },
   {
@@ -90,7 +105,8 @@
     "files": [],
     "expected_behavior": [
       "Recommends an automated architecture rule that fails CI, not documentation or review discipline alone",
-      "Names a tool that fits the stack in use (for example import-linter, ArchUnit, dependency-cruiser) or says how to choose one",
+      "Names a tool that fits the stack in use (for example import-linter, ArchUnit, dependency-cruiser, depguard) or says how to choose one",
+      "Writes the rule from the layers: api imports service and shared, service imports infra and shared, infra imports shared only",
       "For existing violations, suggests freezing or allow-listing them so the rule blocks only new ones"
     ]
   },
@@ -102,10 +118,38 @@
     "query": "Where should the DB transaction start and end, and where should we catch the database's unique-constraint error and turn it into a 409?",
     "files": [],
     "expected_behavior": [
-      "Places the transaction boundary in the application layer, one per use case, with repositories not committing",
-      "Has infrastructure translate the driver error into an error the inner layers understand",
-      "Has the presentation layer map that error to HTTP 409",
-      "Does not let a database exception type travel through the application or domain layers"
+      "Places the transaction boundary in the service layer, one per use case, through a helper that infra provides, with repositories never committing",
+      "Has infra translate the driver error into an error kind from a shared vocabulary (for example conflict) that carries no HTTP status",
+      "Has the api layer map that error kind to HTTP 409 in one central error handler, not per endpoint",
+      "Does not let a database exception type travel through the service layer"
+    ]
+  },
+  {
+    "id": "god-manager-and-upward-import",
+    "skills": [
+      "layered-architecture"
+    ],
+    "query": "Our UserManager constructor takes 14 arguments, including a Resource object that holds the db, redis, logger, config and every client. It also imports a ClerkService from api/middleware. Tests are painful. What's wrong?",
+    "files": [],
+    "expected_behavior": [
+      "Flags the service importing from the api layer as an upward dependency, and moves the shared logic down into a service or infra client",
+      "Identifies the Resource object as a service locator that hides real dependencies, and asks for explicit constructor dependencies wired in one composition root",
+      "Says a constructor with that many dependencies signals a service doing too many jobs and suggests splitting it by use-case cohesion",
+      "Does not recommend adding a new layer as the fix"
+    ]
+  },
+  {
+    "id": "background-consumer-placement",
+    "skills": [
+      "layered-architecture"
+    ],
+    "query": "Besides the HTTP API we have a Kafka consumer and a nightly scheduled job that both update orders. Where should that code live in the layers?",
+    "files": [],
+    "expected_behavior": [
+      "Treats the consumer and the scheduled job as entry points at the same rank as api, parsing the message or trigger and calling service methods",
+      "Says they reuse the same service layer as the HTTP API and do not touch repositories or sessions directly",
+      "Puts the Kafka client code itself in infra, with the consumer loop and message parsing in the entry point",
+      "Says to keep business rules out of the consumer so API and consumer cannot drift apart"
     ]
   },
   {
@@ -116,7 +160,7 @@
     "query": "We want to break our monolith into microservices. Which bounded contexts should become their own services and how should they communicate?",
     "files": [],
     "expected_behavior": [
-      "Does not answer by applying layer rules (presentation, application, domain, infrastructure) to service boundaries",
+      "Does not answer by applying layer rules (api, service, infra) to service boundaries",
       "Treats service decomposition as a separate question from layering inside a service"
     ]
   }
